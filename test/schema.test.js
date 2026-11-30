@@ -104,10 +104,14 @@ test('the default theme must name a theme that exists', () => {
   assert.ok(site.themes.options.some((o) => o.id === site.themes.default));
 });
 
-test('list lengths are bounded', () => {
+// Content lists are hers to grow: shows, links, credits and photos are never
+// cut off. Only the navigation, which has to fit on the screen, is capped.
+test('content lists are not capped, the navigation is', () => {
   const many = Array.from({ length: 300 }, (_, i) => ({ id: `l${i}`, label: `L${i}`, url: 'https://e.example' }));
-  const site = normalizeSite({ links: { items: many }, nav: many }, base());
-  assert.strictEqual(site.links.items.length, 100);
+  const shows = Array.from({ length: 500 }, (_, i) => ({ id: `s${i}`, date: '2026-01-01', venue: `V${i}` }));
+  const site = normalizeSite({ links: { items: many }, nav: many, shows }, base());
+  assert.strictEqual(site.links.items.length, 300);
+  assert.strictEqual(site.shows.length, 500);
   assert.strictEqual(site.nav.length, 12);
 });
 

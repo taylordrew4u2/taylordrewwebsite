@@ -1565,7 +1565,6 @@
 
   function addGalleryPhoto(url) {
     var items = getPath(state.site, 'photos.items') || [];
-    if (items.length >= 100) { toast('The gallery holds up to 100 photos.', 'error'); return false; }
     var photo = TEMPLATES['photos.items']();
     photo.photo = url || '';
     items.push(photo);

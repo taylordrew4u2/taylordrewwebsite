@@ -41,14 +41,14 @@ test('photo galleries survive partial and legacy saves, and can be explicitly em
   assert.deepEqual(normalizeSite({ photos: { items: [] } }, saved).photos.items, [], 'an explicit empty list clears the gallery');
 });
 
-test('photo galleries bound item count and description lengths', () => {
+test('photo galleries keep every item and bound description lengths', () => {
   const photos = gallery();
   photos.items = Array.from({ length: 101 }, (_, index) => ({
     id: `photo-${index}`, photo: `/uploads/photo-${index}.jpg`,
     photoAlt: 'a'.repeat(600), title: 't'.repeat(200), caption: 'c'.repeat(1200), credit: 'r'.repeat(200)
   }));
   const saved = normalizeSite({ photos }, defaultSite()).photos;
-  assert.equal(saved.items.length, 100);
+  assert.equal(saved.items.length, 101);
   assert.equal(saved.items[0].photoAlt.length, 500);
   assert.equal(saved.items[0].title.length, 120);
   assert.equal(saved.items[0].caption.length, 1000);
