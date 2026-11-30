@@ -1109,7 +1109,9 @@ test('a profile link is claimed by its canonical URL, and the handle counts as a
           links: {
             items: [
               { id: 'ig', label: 'Instagram', url: 'https://instagram.com/taylordrew4u' },
-              { id: 'imdb', label: 'IMDB', url: 'https://www.imdb.com/name/nm6287452/?ref_=tt_ov_1_1' }
+              { id: 'imdb', label: 'IMDB', url: 'https://www.imdb.com/name/nm6287452/?ref_=tt_ov_1_1' },
+              { id: 'skank', label: 'Skankfest', url: 'https://skankfest.com/comics/taylor-drew/' },
+              { id: 'tix', label: 'Tickets', url: 'https://skankfest.com/tickets/' }
             ]
           }
         }
@@ -1125,6 +1127,8 @@ test('a profile link is claimed by its canonical URL, and the handle counts as a
       'the profile, not the click that arrived at it'
     );
     assert.ok(!person.sameAs.some((u) => u.includes('ref_=')), 'no tracking left in the claim');
+    assert.ok(person.sameAs.includes('https://skankfest.com/comics/taylor-drew/'), 'a festival performer page is her profile');
+    assert.ok(!person.sameAs.includes('https://skankfest.com/tickets/'), 'the festival itself is not her');
     assert.ok([].concat(person.alternateName).includes('@taylordrew4u'), 'searched by handle as much as by name');
     assert.match(person.disambiguatingDescription, /New York City/, 'and which Taylor Drew this is');
 
