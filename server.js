@@ -927,11 +927,11 @@ const OFF_LIMITS = ['Disallow: /admin', 'Disallow: /api/', 'Disallow: /go/'];
 
 function robotsTxt(origin) {
   const block = (agents, note) =>
-    [`# ${note}`, ...agents.map((a) => `User-agent: ${a}`), 'Allow: /', ...OFF_LIMITS, ''].join('\n');
+    [`# ${note}`, ...agents.map((a) => `User-agent: ${a}`), ...OFF_LIMITS, 'Allow: /', ''].join('\n');
   return [
     'User-agent: *',
-    'Allow: /',
     ...OFF_LIMITS,
+    'Allow: /',
     '',
     block(ANSWER_CRAWLERS, 'Answer engines — these cite the site and send people to it.'),
     block(TRAINING_CRAWLERS, 'Training crawlers — change Allow to Disallow to opt out.'),
@@ -1033,6 +1033,15 @@ async function handle(req, res) {
   }
 
   const origin = `${isSecure(req) ? 'https' : 'http'}://${req.headers.host || 'localhost'}`;
+
+  // Keep the original CMS meta tag intact. This additional public proof
+  // belongs only to the verified www host, never a preview or a fork.
+  if (pathname === '/BingSiteAuth.xml' && origin === 'https://www.taylordrew4u.com') {
+    return send(res, 200, '<?xml version="1.0" encoding="utf-8"?>\n<users><user>D9973B2336FBAFAEE7BAB444BA1BCDF4</user></users>\n', {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'X-Robots-Tag': 'noindex'
+    });
+  }
 
   // Public proof for releases submitted from Git. CMS saves keep using
   // their own IndexNow file. No access to the admin store is needed here.

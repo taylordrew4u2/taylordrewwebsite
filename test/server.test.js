@@ -2558,3 +2558,27 @@ test('hosted generation obeys an explicit browser mode even when the environment
     });
   } finally { await ai.stop(); }
 });
+
+test('Bing verification belongs only to the official host and robots exclusions come first', async () => {
+  await withServer({}, async (server) => {
+    const http = require('node:http');
+    const response = await new Promise((resolve, reject) => {
+      http.get(server.base + '/BingSiteAuth.xml', {
+        headers: { host: 'www.taylordrew4u.com', 'x-forwarded-proto': 'https' }
+      }, (res) => {
+        let body = '';
+        res.on('data', data => { body += data; });
+        res.on('end', () => resolve({body, type: res.headers['content-type'], status: res.statusCode}));
+      }).on('error', reject);
+    });
+    assert.equal(response.status, 200);
+    assert.match(response.type, /^application\/xml/);
+    assert.match(response.body, /<users><user>[0-9A-F]{32}<\/user><\/users>/);
+    assert.equal((await server.call('/BingSiteAuth.xml')).status, 404);
+    const groups = (await server.call('/robots.txt')).text.split('\n\n').filter(group => group.includes('User-agent:'));
+    assert.ok(groups.length >= 3);
+    for (const group of groups) {
+      assert.match(group, /Disallow: \/admin\nDisallow: \/api\/\nDisallow: \/go\/\nAllow: \//);
+    }
+  });
+});
