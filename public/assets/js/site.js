@@ -1,3 +1,14 @@
+// Count public pages on the production domain only.
+if (location.origin === 'https://www.taylordrew4u.com' &&
+    ['/', '/about', '/shows', '/reels', '/photos', '/links', '/play', '/contact'].includes(location.pathname) &&
+    navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+  const beacon = document.createElement('script');
+  beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.referrerPolicy = 'no-referrer';
+  beacon.dataset.cfBeacon = JSON.stringify({token: 'f2b14e5161304b51a3faa5feda9d5796', spa: false});
+  document.head.appendChild(beacon);
+}
+
 // Keep real destinations in HTML for crawlers and visitors without JavaScript.
 // Ordinary clicks use the existing counter; modified clicks keep native behavior.
 document.addEventListener('click', function (event) {
