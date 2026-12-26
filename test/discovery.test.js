@@ -42,3 +42,58 @@ test('profile links expose the destination while keeping the click counter avail
   assert.match(render.renderLinks(site, { origin }), /href="https:\/\/instagram.com\/taylordrew4u" data-tracked-link="\/go\/instagram"/);
   assert.match(render.renderShows(site, { origin }), /No upcoming dates are listed/);
 });
+
+test('the original homepage sends visitors to shows and identifies the comedian in HTML and text', () => {
+  const site = defaultSite();
+  site.seo.title = 'Taylor Drew — NYC Stand-Up Comedian, Comedy Store & The Stand';
+  site.home.subhead = 'New York City. Comedy Store, New York Comedy Club, The Stand.';
+  site.home.primaryCta = { label: 'Shows', href: '/links', visible: true };
+  site.seo.googleVerification = 'test-verification';
+  const before = JSON.stringify(site);
+  const html = render.renderHome(site, { origin });
+  assert.match(html, /<title>Taylor Drew \| NYC Stand-Up Comedian \| Official Site<\/title>/);
+  assert.match(html, /Taylor <br>Drew/);
+  assert.match(html, /href="\/shows">Shows</);
+  assert.match(html, /name="google-site-verification" content="test-verification"/);
+  assert.match(html, /Taylor Drew is a New York City stand-up comedian/);
+  assert.match(render.llmsFullTxt(site, origin), /Taylor Drew is a New York City stand-up comedian/);
+  assert.equal(JSON.stringify(site), before);
+  site.seo.title = 'New custom title';
+  site.home.primaryCta.href = '/about';
+  assert.match(render.renderHome(site, { origin }), /<title>New custom title<\/title>/);
+  assert.match(render.renderHome(site, { origin }), /href="\/about">Shows</);
+});
+
+test('clips have a working fallback only for a public profile', () => {
+  const site = defaultSite();
+  const out = () => render.renderReels(site, { origin, error: true });
+  site.links.items = [{ url: 'https://instagram.com/taylordrew4u/', visible: true, label: 'Instagram' }];
+  assert.match(out(), /href="https:\/\/www.instagram.com\/taylordrew4u\/reels\/"/);
+  assert.match(render.llmsTxt(site, origin), /taylordrew4u\.com\/reels\)/);
+  site.links.items[0].visible = false;
+  assert.doesNotMatch(out(), /taylordrew4u\/reels/);
+  site.links.items[0] = { url: 'https://www.instagram.com/p/something/', visible: true, label: 'Clip' };
+  assert.doesNotMatch(out(), /instagram\.com\/p\/reels/);
+});
+
+test('gallery metadata follows the image and preserves custom text', () => {
+  const site = defaultSite();
+  site.photos = { items: [{ photo: '/uploads/facetune-11-09-2026-02-57-16-7018674b.jpg', visible: true }] };
+  assert.match(render.renderPhotos(site, { origin }), /Black-and-white portrait of Taylor Drew/);
+  site.photos.items[0].photoAlt = 'Portrait by the photographer';
+  assert.match(render.renderPhotos(site, { origin }), /og:image:alt" content="Portrait by the photographer"/);
+  site.photos.items[0].photo = '/uploads/new.jpg';
+  site.photos.items[0].photoAlt = '';
+  assert.doesNotMatch(render.renderPhotos(site, { origin }), /Black-and-white portrait/);
+});
+
+test('publication date follows saved edits after the template revision', () => {
+  const site = defaultSite();
+  site.meta = { updatedAt: '2026-11-30T00:00:00Z' };
+  assert.equal(render.pageUpdated(site), '2026-12-26');
+  site.meta.updatedAt = '2027-01-10T15:00:00Z';
+  assert.equal(render.pageUpdated(site), site.meta.updatedAt);
+  const page = graph(render.renderContact(site, { origin })).find(n => n['@type'] === 'ContactPage');
+  assert.equal(page.dateModified, site.meta.updatedAt);
+  assert.equal(page.about['@id'], origin + '/#person');
+});

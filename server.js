@@ -915,7 +915,7 @@ function escapeXml(value) {
  * second only reads for training. To stay out of training corpora while
  * remaining answerable, change Allow to Disallow in the second group.
  */
-const ANSWER_CRAWLERS = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'ClaudeBot', 'Claude-User', 'Applebot', 'Bingbot'];
+const ANSWER_CRAWLERS = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'Applebot', 'Bingbot', 'Googlebot', 'DuckDuckBot', 'YandexBot', 'Bravebot'];
 // Applebot-Extended and Google-Extended are training controls, not crawlers of
 // their own: they govern what Apple and Google may train on, nothing else.
 const TRAINING_CRAWLERS = ['GPTBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'anthropic-ai', 'Meta-ExternalAgent', 'Amazonbot', 'Bytespider'];
@@ -1034,6 +1034,13 @@ async function handle(req, res) {
 
   const origin = `${isSecure(req) ? 'https' : 'http'}://${req.headers.host || 'localhost'}`;
 
+  // Public proof for releases submitted from Git. CMS saves keep using
+  // their own IndexNow file. No access to the admin store is needed here.
+  const releaseProof = '36a9f06916864f26684ee81e76303511';
+  if (origin === 'https://www.taylordrew4u.com' && indexnow.keyFileFor(pathname, releaseProof)) {
+    return send(res, 200, releaseProof, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  }
+
   // The IndexNow key file. Serving it is what proves the site is ours, so it
   // has to answer before anything that could 404 first.
   if (/^\/[a-f0-9]{8,128}\.txt$/i.test(pathname)) {
@@ -1083,7 +1090,7 @@ async function handle(req, res) {
 
   if (pathname === '/sitemap.xml') {
     const site = await store.readSite();
-    const updated = (site.meta || {}).updatedAt || new Date().toISOString();
+    const updated = render.pageUpdated(site);
     // Naming the photo on the page it belongs to is what gets it into image
     // search; a crawler will not pair them up on its own.
     const photos = {
